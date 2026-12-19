@@ -23,70 +23,23 @@
     return Number(n).toFixed(2)
   }
 
-  // ---------- Notifikasi Bunyi (Web Audio API) ----------
-  var audioCtx = null
+  // ---------- Notifikasi Bunyi (Custom Audio) ----------
+  var alertAudio = new Audio('assets/order-alert.mp3')
   var soundEnabled = localStorage.getItem('osoi.staff.sound') !== 'off'
   var knownOrderIds = null
-
-  function ensureAudio() {
-    if (!audioCtx) {
-      var AudioContextClass = window.AudioContext || window.webkitAudioContext
-      if (AudioContextClass) audioCtx = new AudioContextClass()
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(function () {})
-    }
-  }
 
   function playOrderChime() {
     if (!soundEnabled) return
     try {
-      ensureAudio()
-      if (audioCtx) {
-        var now = audioCtx.currentTime
-        // Nada 1 (Ding tinggi macam Shopee)
-        var o1 = audioCtx.createOscillator()
-        var g1 = audioCtx.createGain()
-        o1.type = 'triangle'
-        o1.frequency.setValueAtTime(1046.5, now) // C6
-        g1.gain.setValueAtTime(0.001, now)
-        g1.gain.exponentialRampToValueAtTime(0.3, now + 0.02)
-        g1.gain.exponentialRampToValueAtTime(0.001, now + 0.25)
-        o1.connect(g1)
-        g1.connect(audioCtx.destination)
-        o1.start(now)
-        o1.stop(now + 0.28)
-
-        // Nada 2 (Chime naik)
-        var o2 = audioCtx.createOscillator()
-        var g2 = audioCtx.createGain()
-        o2.type = 'sine'
-        o2.frequency.setValueAtTime(1318.5, now + 0.12) // E6
-        g2.gain.setValueAtTime(0.001, now + 0.12)
-        g2.gain.exponentialRampToValueAtTime(0.3, now + 0.14)
-        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.45)
-        o2.connect(g2)
-        g2.connect(audioCtx.destination)
-        o2.start(now + 0.12)
-        o2.stop(now + 0.48)
-      }
-
-      // Suara ceria sebut "Osoi Bar! Order received!"
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel()
-        var msg = new SpeechSynthesisUtterance('Osoi Bar! Order received!')
-        msg.lang = 'en-US'
-        msg.rate = 1.1 // Laju sikit supaya ceria
-        msg.pitch = 1.3 // Nada tinggi sikit
-        setTimeout(function () {
-          window.speechSynthesis.speak(msg)
-        }, 220)
-      }
+      alertAudio.currentTime = 0
+      alertAudio.play().catch(function () {
+        /* abaikan jika browser menyekat autoplay */
+      })
     } catch (e) {
-      /* abaikan jika browser menyekat audio */
+      console.log('Audio alert error:', e)
     }
   }
-  
+
   function checkNewOrders(orders) {
     if (!orders) return
     var currentIds = {}
@@ -686,7 +639,6 @@
 
   // ---------- Event delegation ----------
   root.addEventListener('click', function (event) {
-    ensureAudio()
     var el = event.target.closest('[data-act]')
     if (!el || el.tagName === 'INPUT') return
     var act = el.dataset.act

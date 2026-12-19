@@ -72,19 +72,12 @@
   }
 
   async function checkCustomerOrders() {
-    if (!window.Osoi) return
-    var orders = null
+    if (!window.Osoi || typeof Osoi.listMyOrders !== 'function') return
+    if (!Osoi.currentUser()) return
 
-    // Sesuaikan dengan fungsi dalam store.js (jika ada)
+    var orders = null
     try {
-      if (typeof Osoi.myOrders === 'function') {
-        orders = await Osoi.myOrders()
-      } else if (typeof Osoi.customerOrders === 'function') {
-        orders = await Osoi.customerOrders()
-      } else if (typeof Osoi.session === 'function') {
-        var s = await Osoi.session()
-        orders = s && s.orders
-      }
+      orders = await Osoi.listMyOrders()
     } catch (e) {
       return
     }

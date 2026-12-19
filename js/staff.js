@@ -1,7 +1,7 @@
 /* ============================================================
    Osoi Bar — Staff Portal (vanilla JS)
    Paparan: overview, orders, payments, menu, customers, new-order
-   Upgrade: Notifikasi bunyi (Order Alert) + Ringkasan Jualan Harian
+   Upgrade: Popup Alert Order Baru + Audio Loop + Jualan Harian
    ============================================================ */
 ;(function () {
   'use strict'
@@ -23,21 +23,43 @@
     return Number(n).toFixed(2)
   }
 
-  // ---------- Notifikasi Bunyi (Custom Audio) ----------
+  // ---------- Notifikasi Bunyi (Custom Audio Loop) ----------
   var alertAudio = new Audio('assets/order-alert.mp3')
+  alertAudio.loop = true
   var soundEnabled = localStorage.getItem('osoi.staff.sound') !== 'off'
   var knownOrderIds = null
 
-  function playOrderChime() {
+  function startOrderAlert() {
     if (!soundEnabled) return
     try {
-      alertAudio.currentTime = 0
-      alertAudio.play().catch(function () {
-        /* abaikan jika browser menyekat autoplay */
-      })
+      alertAudio.loop = true
+      if (alertAudio.paused) {
+        alertAudio.currentTime = 0
+        alertAudio.play().catch(function () {
+          /* abaikan jika browser menyekat autoplay */
+        })
+      }
     } catch (e) {
       console.log('Audio alert error:', e)
     }
+  }
+
+  function stopOrderAlert() {
+    try {
+      alertAudio.pause()
+      alertAudio.currentTime = 0
+    } catch (e) {
+      console.log('Stop audio error:', e)
+    }
+  }
+
+  function playPreviewOnce() {
+    if (!soundEnabled) return
+    try {
+      alertAudio.loop = false
+      alertAudio.currentTime = 0
+      alertAudio.play().catch(function () {})
+    } catch (e) {}
   }
 
   function checkNewOrders(orders) {
@@ -48,10 +70,18 @@
     })
     // Jangan bunyi pada load kali pertama
     if (knownOrderIds !== null) {
-      var hasNew = orders.some(function (o) {
+      var brandNew = orders.filter(function (o) {
         return !knownOrderIds[o.id] && o.status === 'received'
       })
-      if (hasNew) playOrderChime()
+      if (brandNew.length > 0) {
+        brandNew.forEach(function (o) {
+          var exists = state.pendingAlerts.some(function (a) {
+            return a.id === o.id
+          })
+          if (!exists) state.pendingAlerts.push(o)
+        })
+        startOrderAlert()
+      }
     }
     knownOrderIds = currentIds
   }
@@ -105,6 +135,7 @@
     walkInName: '',
     orderType: 'pickup',
     orderNotes: '',
+    pendingAlerts: [], // senarai order baru yang belum ditekan OK
   }
 
   // ---------- Data ----------
@@ -207,6 +238,66 @@
       state.error = e instanceof Error ? e.message : 'Unable to create counter order.'
       render()
     }
+  }
+
+  // ---------- Popup Alert Order Baru ----------
+  function orderAlertModal() {
+    if (!state.pendingAlerts.length) return ''
+    var order = state.pendingAlerts[0]
+    var extraCount = state.pendingAlerts.length - 1
+    var itemsHtml = (order.items || [])
+      .map(function (i) {
+        return (
+          '<li style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;">' +
+          '<span><strong>' +
+          esc(i.quantity) +
+          '×</strong> ' +
+          esc(i.name) +
+          '</span>' +
+          (i.price != null ? '<span>RM ' + money(i.price * i.quantity) + '</span>' : '') +
+          '</li>'
+        )
+      })
+      .join('')
+
+    return (
+      '<div role="dialog" aria-modal="true" aria-label="Pesanan baru masuk" ' +
+      'style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.68);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);">' +
+      '<div style="background:#fff;color:#111;width:100%;max-width:420px;border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.35);font-family:inherit;">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">' +
+      '<span style="background:#ff4d2e;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:0.04em;text-transform:uppercase;">' +
+      'Pesanan Baru' +
+      (extraCount > 0 ? ' (+' + extraCount + ' lagi)' : '') +
+      '</span>' +
+      '<strong style="font-size:15px;">#' +
+      esc(order.id.slice(-6).toUpperCase()) +
+      '</strong></div>' +
+      '<h2 style="margin:0 0 4px;font-size:22px;">' +
+      esc(order.customer || 'Walk-in customer') +
+      '</h2>' +
+      '<p style="margin:0 0 16px;color:#666;font-size:14px;text-transform:capitalize;">' +
+      esc(order.orderType || 'pickup') +
+      ' · ' +
+      esc(order.paymentStatus || 'unpaid') +
+      '</p>' +
+      '<ul style="list-style:none;margin:0 0 14px;padding:0;font-size:15px;">' +
+      itemsHtml +
+      '</ul>' +
+      (order.notes
+        ? '<p style="background:#fff8e1;border-left:3px solid #f59e0b;padding:8px 10px;border-radius:6px;margin:0 0 14px;font-size:13px;color:#444;"><strong>Nota:</strong> ' +
+          esc(order.notes) +
+          '</p>'
+        : '') +
+      '<div style="display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;margin-bottom:20px;">' +
+      '<span>Jumlah</span><span>RM ' +
+      money(order.total) +
+      '</span></div>' +
+      '<button type="button" data-act="alert-ok" ' +
+      'style="width:100%;border:0;border-radius:12px;background:#111;color:#fff;font-size:16px;font-weight:700;padding:14px;cursor:pointer;">' +
+      'OK, Terima Order' +
+      '</button>' +
+      '</div></div>'
+    )
   }
 
   // ---------- Render ----------
@@ -632,7 +723,7 @@
 
     if (state.view === 'new-order') html += newOrderForm()
 
-    html += '</main>'
+    html += '</main>' + orderAlertModal()
     root.innerHTML = html
     if (window.lucide) window.lucide.createIcons()
   }
@@ -646,10 +737,23 @@
     var value = el.dataset.value
 
     switch (act) {
+      case 'alert-ok':
+        state.pendingAlerts.shift()
+        if (state.pendingAlerts.length === 0) {
+          stopOrderAlert()
+          state.view = 'orders'
+        }
+        render()
+        break
       case 'toggle-sound':
         soundEnabled = !soundEnabled
         localStorage.setItem('osoi.staff.sound', soundEnabled ? 'on' : 'off')
-        if (soundEnabled) playOrderChime()
+        if (soundEnabled) {
+          if (state.pendingAlerts.length > 0) startOrderAlert()
+          else playPreviewOnce()
+        } else {
+          stopOrderAlert()
+        }
         render()
         break
       case 'view':
@@ -660,6 +764,7 @@
         loadDashboard()
         break
       case 'logout':
+        stopOrderAlert()
         Osoi.staffLogout().then(function () {
           window.location.assign('staff-login.html')
         })

@@ -293,7 +293,7 @@
       money(order.total) +
       '</span></div>' +
       '<button type="button" data-act="alert-ok" ' +
-      'style="width:100%;border:0;border-radius:12px;background:#111;color:#fff;font-size:16px;font-weight:700;padding:14px;cursor:pointer;">' +
+      'style="width:100%;border:0;border-radius:12px;background:#dc2626;color:#fff;font-size:16px;font-weight:700;padding:14px;cursor:pointer;">' +
       'OK, Terima Order' +
       '</button>' +
       '</div></div>'

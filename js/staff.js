@@ -42,38 +42,51 @@
     if (!soundEnabled) return
     try {
       ensureAudio()
-      if (!audioCtx) return
-      var now = audioCtx.currentTime
-      // Nada 1 (Ding)
-      var o1 = audioCtx.createOscillator()
-      var g1 = audioCtx.createGain()
-      o1.type = 'sine'
-      o1.frequency.setValueAtTime(660, now)
-      g1.gain.setValueAtTime(0.001, now)
-      g1.gain.exponentialRampToValueAtTime(0.25, now + 0.02)
-      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.4)
-      o1.connect(g1)
-      g1.connect(audioCtx.destination)
-      o1.start(now)
-      o1.stop(now + 0.42)
+      if (audioCtx) {
+        var now = audioCtx.currentTime
+        // Nada 1 (Ding tinggi macam Shopee)
+        var o1 = audioCtx.createOscillator()
+        var g1 = audioCtx.createGain()
+        o1.type = 'triangle'
+        o1.frequency.setValueAtTime(1046.5, now) // C6
+        g1.gain.setValueAtTime(0.001, now)
+        g1.gain.exponentialRampToValueAtTime(0.3, now + 0.02)
+        g1.gain.exponentialRampToValueAtTime(0.001, now + 0.25)
+        o1.connect(g1)
+        g1.connect(audioCtx.destination)
+        o1.start(now)
+        o1.stop(now + 0.28)
 
-      // Nada 2 (Dong)
-      var o2 = audioCtx.createOscillator()
-      var g2 = audioCtx.createGain()
-      o2.type = 'sine'
-      o2.frequency.setValueAtTime(880, now + 0.14)
-      g2.gain.setValueAtTime(0.001, now + 0.14)
-      g2.gain.exponentialRampToValueAtTime(0.25, now + 0.16)
-      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.7)
-      o2.connect(g2)
-      g2.connect(audioCtx.destination)
-      o2.start(now + 0.14)
-      o2.stop(now + 0.72)
+        // Nada 2 (Chime naik)
+        var o2 = audioCtx.createOscillator()
+        var g2 = audioCtx.createGain()
+        o2.type = 'sine'
+        o2.frequency.setValueAtTime(1318.5, now + 0.12) // E6
+        g2.gain.setValueAtTime(0.001, now + 0.12)
+        g2.gain.exponentialRampToValueAtTime(0.3, now + 0.14)
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.45)
+        o2.connect(g2)
+        g2.connect(audioCtx.destination)
+        o2.start(now + 0.12)
+        o2.stop(now + 0.48)
+      }
+
+      // Suara ceria sebut "Osoi Bar! Order received!"
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+        var msg = new SpeechSynthesisUtterance('Osoi Bar! Order received!')
+        msg.lang = 'en-US'
+        msg.rate = 1.1 // Laju sikit supaya ceria
+        msg.pitch = 1.3 // Nada tinggi sikit
+        setTimeout(function () {
+          window.speechSynthesis.speak(msg)
+        }, 220)
+      }
     } catch (e) {
       /* abaikan jika browser menyekat audio */
     }
   }
-
+  
   function checkNewOrders(orders) {
     if (!orders) return
     var currentIds = {}

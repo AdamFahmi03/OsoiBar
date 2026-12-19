@@ -1,6 +1,7 @@
 /* ============================================================
    Osoi Bar — Staff Portal (vanilla JS)
    Paparan: overview, orders, payments, menu, customers, new-order
+   Upgrade: Notifikasi bunyi (Order Alert) + Ringkasan Jualan Harian
    ============================================================ */
 ;(function () {
   'use strict'
@@ -20,6 +21,100 @@
   }
   function money(n) {
     return Number(n).toFixed(2)
+  }
+
+  // ---------- Notifikasi Bunyi (Web Audio API) ----------
+  var audioCtx = null
+  var soundEnabled = localStorage.getItem('osoi.staff.sound') !== 'off'
+  var knownOrderIds = null
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AudioContextClass = window.AudioContext || window.webkitAudioContext
+      if (AudioContextClass) audioCtx = new AudioContextClass()
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function () {})
+    }
+  }
+
+  function playOrderChime() {
+    if (!soundEnabled) return
+    try {
+      ensureAudio()
+      if (!audioCtx) return
+      var now = audioCtx.currentTime
+      // Nada 1 (Ding)
+      var o1 = audioCtx.createOscillator()
+      var g1 = audioCtx.createGain()
+      o1.type = 'sine'
+      o1.frequency.setValueAtTime(660, now)
+      g1.gain.setValueAtTime(0.001, now)
+      g1.gain.exponentialRampToValueAtTime(0.25, now + 0.02)
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.4)
+      o1.connect(g1)
+      g1.connect(audioCtx.destination)
+      o1.start(now)
+      o1.stop(now + 0.42)
+
+      // Nada 2 (Dong)
+      var o2 = audioCtx.createOscillator()
+      var g2 = audioCtx.createGain()
+      o2.type = 'sine'
+      o2.frequency.setValueAtTime(880, now + 0.14)
+      g2.gain.setValueAtTime(0.001, now + 0.14)
+      g2.gain.exponentialRampToValueAtTime(0.25, now + 0.16)
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.7)
+      o2.connect(g2)
+      g2.connect(audioCtx.destination)
+      o2.start(now + 0.14)
+      o2.stop(now + 0.72)
+    } catch (e) {
+      /* abaikan jika browser menyekat audio */
+    }
+  }
+
+  function checkNewOrders(orders) {
+    if (!orders) return
+    var currentIds = {}
+    orders.forEach(function (o) {
+      currentIds[o.id] = true
+    })
+    // Jangan bunyi pada load kali pertama
+    if (knownOrderIds !== null) {
+      var hasNew = orders.some(function (o) {
+        return !knownOrderIds[o.id] && o.status === 'received'
+      })
+      if (hasNew) playOrderChime()
+    }
+    knownOrderIds = currentIds
+  }
+
+  // ---------- Ringkasan Jualan Harian ----------
+  function isToday(iso) {
+    if (!iso) return false
+    var d = new Date(iso)
+    var now = new Date()
+    return (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    )
+  }
+
+  function getTodayStats(orders) {
+    var sales = 0
+    var cups = 0
+    ;(orders || []).forEach(function (o) {
+      if (!isToday(o.createdAt)) return
+      if (o.paymentStatus === 'paid') {
+        sales += Number(o.total || 0)
+        ;(o.items || []).forEach(function (i) {
+          cups += Number(i.quantity || 0)
+        })
+      }
+    })
+    return { sales: sales, cups: cups }
   }
 
   var CATEGORIES = ['Espresso', 'Matcha', 'Chocolate', 'Tea', 'Seasonal']
@@ -53,6 +148,7 @@
       window.location.assign('staff-login.html')
       return
     }
+    checkNewOrders(result.orders)
     state.data = result
     state.error = ''
     render()
@@ -448,6 +544,7 @@
     var activeMenu = d.menu.filter(function (i) {
       return i.active
     }).length
+    var todayStats = getTodayStats(d.orders)
     var visibleOrders =
       state.view === 'payments'
         ? liveOrders.filter(function (o) {
@@ -467,6 +564,11 @@
           icon('arrow-left', 'aria-hidden="true"') +
           ' Overview</button>'
         : '') +
+      '<button class="staff-icon-button" data-act="toggle-sound" title="Toggle new order alert sound">' +
+      icon(soundEnabled ? 'volume-2' : 'volume-x', 'aria-hidden="true"') +
+      ' ' +
+      (soundEnabled ? 'Alert: On' : 'Alert: Off') +
+      '</button>' +
       '<button class="staff-icon-button staff-new-order" data-act="view" data-value="new-order">' +
       icon('plus', 'aria-hidden="true"') +
       ' New order</button>' +
@@ -484,6 +586,8 @@
         [
           ['Live orders', liveOrders.length, 'shopping-bag', 'orders'],
           ['Awaiting payment', unpaid, 'clock-3', 'payments'],
+          ['Sales today', 'RM ' + money(todayStats.sales), 'wallet', 'orders'],
+          ['Cups sold today', todayStats.cups, 'cup-soda', 'orders'],
           ['Active drinks', activeMenu, 'coffee', 'menu'],
           ['Customers', d.customerCount, 'users-round', 'customers'],
         ]
@@ -569,6 +673,7 @@
 
   // ---------- Event delegation ----------
   root.addEventListener('click', function (event) {
+    ensureAudio()
     var el = event.target.closest('[data-act]')
     if (!el || el.tagName === 'INPUT') return
     var act = el.dataset.act
@@ -576,6 +681,12 @@
     var value = el.dataset.value
 
     switch (act) {
+      case 'toggle-sound':
+        soundEnabled = !soundEnabled
+        localStorage.setItem('osoi.staff.sound', soundEnabled ? 'on' : 'off')
+        if (soundEnabled) playOrderChime()
+        render()
+        break
       case 'view':
         state.view = value
         render()

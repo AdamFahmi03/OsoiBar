@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <title>Osoi Admin</title>
+  </head>
+  <body>
+    <div id="root" tabindex="-1">
+      <main class="staff-login-page">
+        <section class="staff-login-card">
+          <a class="staff-back-link" href="index.html"><i data-lucide="arrow-left" aria-hidden="true"></i> Kembali ke Osoi</a>
+
+          <div class="staff-login-mark" aria-hidden="true"><i data-lucide="lock-keyhole"></i></div>
+          <p class="eyebrow">Staff access only</p>
+          <h1>Osoi Admin</h1>
+          <p class="staff-login-intro">
+            Log masuk dengan ID staf untuk mengurus pesanan, bayaran dan menu.
+          </p>
+
+          <form class="auth-form" id="login-form">
+            <label>
+              Admin ID
+              <input name="username" required autocomplete="username" placeholder="Masukkan ID admin" />
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="Masukkan kata laluan" />
+            </label>
+            <div id="login-error"></div>
+            <button class="primary-button" id="login-button">
+              <span id="login-label">Log in to Admin</span>
+              <i data-lucide="arrow-right" aria-hidden="true" id="login-arrow"></i>
+            </button>
+          </form>
+
+          <p class="auth-note">
+            Tiada pendaftaran admin awam. Akaun pelanggan didaftarkan melalui aplikasi utama.
+          </p>
+        </section>
+      </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/staff-login.js"></script>
+  </body>
+</html>

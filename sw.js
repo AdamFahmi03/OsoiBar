@@ -1,9 +1,6 @@
-const CACHE_NAME = "osoi-bar-v1";
+const CACHE_NAME = "osoi-bar-v2";
 const ASSETS = [
   "./",
-  "./index.html",
-  "./staff-login.html",
-  "./staff.html",
   "./css/styles.css",
   "./js/store.js",
   "./js/app.js",
@@ -29,9 +26,26 @@ self.addEventListener("activate", (e) => {
 });
 
 self.addEventListener("fetch", (e) => {
-  if (e.request.url.includes("firestore.googleapis.com") || e.request.url.includes("gstatic.com")) {
+  // Jangan ganggu permintaan Firebase / Google APIs
+  if (
+    e.request.url.includes("firestore.googleapis.com") ||
+    e.request.url.includes("identitytoolkit.googleapis.com") ||
+    e.request.url.includes("securetoken.googleapis.com") ||
+    e.request.url.includes("gstatic.com")
+  ) {
     return;
   }
+
+  // Untuk navigasi halaman (HTML), sentiasa ambil terus dari internet
+  // supaya elak ralat redirect Cloudflare (ERR_FAILED)
+  if (e.request.mode === "navigate") {
+    e.respondWith(
+      fetch(e.request).catch(() => caches.match("./"))
+    );
+    return;
+  }
+
+  // Untuk aset statik (CSS, JS, gambar): semak cache dulu, kalau tiada baru fetch
   e.respondWith(
     caches.match(e.request).then((res) => res || fetch(e.request))
   );

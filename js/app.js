@@ -369,7 +369,7 @@
     )
   }
 
- function accountScreen() {
+  function accountScreen() {
     var user = state.user
     if (!user) {
       var login = state.mode === 'login'
@@ -394,6 +394,9 @@
         '<label>Password<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="' +
         (login ? 'current-password' : 'new-password') +
         '" /></label>' +
+        (login
+          ? '<button type="button" class="link-button" data-act="forgot-password" style="align-self:flex-end;background:none;border:0;color:var(--accent,#c81e1e);font-size:13px;cursor:pointer;padding:0;margin-top:-6px">Forgot password?</button>'
+          : '') +
         '<button class="primary-button">' +
         (login ? 'Log in' : 'Create account') +
         '</button></form>' +
@@ -403,6 +406,7 @@
         '</a></div></section>'
       )
     }
+
     var initials = user.name
       .split(' ')
       .map(function (part) {
@@ -638,6 +642,22 @@
     renderAll()
   }
 
+  async function forgotPassword() {
+    var input = document.querySelector('.auth-form input[name="email"]')
+    var identifier = input ? input.value.trim() : ''
+    if (!identifier) {
+      showNotice('Enter your email or phone first')
+      if (input) input.focus()
+      return
+    }
+    try {
+      var email = await Osoi.resetPassword(identifier)
+      showNotice('Reset link sent to ' + email)
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Unable to send reset email')
+    }
+  }
+
   // ---------- Event delegation ----------
   root.addEventListener('click', function (event) {
     var el = event.target.closest('[data-act]')
@@ -696,6 +716,9 @@
         break
       case 'logout':
         logout()
+        break
+      case 'forgot-password':
+        forgotPassword()
         break
     }
   })

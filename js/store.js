@@ -406,6 +406,13 @@
       emitChange()
     },
 
+    resetPassword: async function (identifier) {
+      await initFirebase()
+      var email = await resolveLoginEmail(identifier)
+      await fb.authMod.sendPasswordResetEmail(fb.auth, email)
+      return email
+    },
+
     updateAccount: async function (body) {
       await initFirebase()
       if (!authUser || isStaffAuth()) fail('Please sign in first.')

@@ -369,7 +369,7 @@
     )
   }
 
-  function accountScreen() {
+ function accountScreen() {
     var user = state.user
     if (!user) {
       var login = state.mode === 'login'
@@ -386,9 +386,11 @@
         '<form class="auth-form" data-form="auth">' +
         (!login
           ? '<label>Name<input name="name" required maxlength="80" autocomplete="name" /></label>' +
-            '<label>Phone<input name="phone" maxlength="24" autocomplete="tel" /></label>'
+            '<label>Phone<input name="phone" required maxlength="24" autocomplete="tel" /></label>'
           : '') +
-        '<label>Email<input name="email" type="email" required autocomplete="email" /></label>' +
+        (login
+          ? '<label>Email or phone<input name="email" type="text" required autocomplete="username" placeholder="you@example.com or 0123456789" /></label>'
+          : '<label>Email<input name="email" type="email" required autocomplete="email" /></label>') +
         '<label>Password<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="' +
         (login ? 'current-password' : 'new-password') +
         '" /></label>' +
@@ -401,7 +403,6 @@
         '</a></div></section>'
       )
     }
-
     var initials = user.name
       .split(' ')
       .map(function (part) {

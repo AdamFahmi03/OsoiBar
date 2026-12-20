@@ -6,8 +6,8 @@
   'use strict'
 
   // ---- Tetapan --------------------------------------------------------
-  var STAFF_UID = 'umiu0KeLgpYecySPMTax0Da0fG13'
-  var STAFF_DEFAULT_EMAIL = 'staff@osoibar.com' // tukar jika email staf lain
+  var STAFF_UID = '48rEpE2yOscUZBdRwwxdQAd3QK53'
+  var STAFF_DEFAULT_EMAIL = 'osoibar@gmail.com' // tukar jika email staf lain
   var STAFF_NAME = 'Osoi Bar Staff'
   // ---------------------------------------------------------------------
 

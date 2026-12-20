@@ -16,7 +16,7 @@
   var ORDER_TYPES = ['pickup', 'dine-in']
 
   var FIREBASE_CONFIG = {
-    apiKey: 'AIzaSyA-8LjgUlnGJ8x82jILeAxIr-ACASxI9cY',
+    apiKey: 'AIzaSyA-8LjgUlnGJ8x82jILeAxIr-AcASxI9cY',
     authDomain: 'osoi-bar-app.firebaseapp.com',
     projectId: 'osoi-bar-app',
     storageBucket: 'osoi-bar-app.firebasestorage.app',

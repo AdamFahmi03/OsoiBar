@@ -7,6 +7,15 @@
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="css/styles.css" />
     <title>Osoi Admin</title>
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+     window.OneSignalDeferred = window.OneSignalDeferred || [];
+     OneSignalDeferred.push(async function(OneSignal) {
+     await OneSignal.init({
+      appId: "b57a4506-ff0d-4503-8a1d-1008040caa56",
+        });
+     });
+    </script>
   </head>
   <body>
     <div id="root" tabindex="-1">

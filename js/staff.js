@@ -3,10 +3,49 @@
    Paparan: overview, orders, payments, menu, customers, new-order
    Upgrade: Popup Alert Order Baru + Audio Loop + Jualan Harian
    ============================================================ */
+// Tandakan peranti ini sebagai STAF supaya terima noti "Order Baru Masuk!"
+window.OneSignalDeferred = window.OneSignalDeferred || []
+OneSignalDeferred.push(async function (OneSignal) {
+  await OneSignal.User.addTag('role', 'staff')
+})
+
 ;(function () {
   'use strict'
 
   var root = document.getElementById('root')
+  var WORKER_URL = 'https://osoi-notify.osoibar.workers.dev'
+
+  async function notifyCustomerOrderReady(order) {
+    if (!order) return
+    var customerUid =
+      order.customerId ||
+      order.customerUid ||
+      order.userId ||
+      order.uid ||
+      order.customerEmail ||
+      ''
+    // Jika tiada ID terus pada objek order, cuba cari dari senarai customers
+    if (!customerUid && state.data && state.data.customers && order.customer) {
+      var found = state.data.customers.find(function (c) {
+        return c.name === order.customer || c.email === order.customer
+      })
+      if (found) customerUid = found.uid || found.id || found.email
+    }
+    if (!customerUid) return
+    try {
+      await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'order_ready',
+          orderId: String(order.id).slice(-6).toUpperCase(),
+          customerUid: String(customerUid),
+        }),
+      })
+    } catch (err) {
+      console.error('Gagal hantar noti ke pelanggan:', err)
+    }
+  }
 
   function esc(value) {
     return String(value == null ? '' : value)
@@ -770,8 +809,14 @@
         })
         break
       case 'order-status':
-        runUpdate(function () {
-          return Osoi.staffUpdateOrder({ id: id, status: value })
+        runUpdate(async function () {
+          await Osoi.staffUpdateOrder({ id: id, status: value })
+          if (value === 'ready' && state.data && state.data.orders) {
+            var targetOrder = state.data.orders.find(function (o) {
+              return o.id === id
+            })
+            notifyCustomerOrderReady(targetOrder)
+          }
         }, 'order-' + id)
         break
       case 'order-paid':
@@ -839,7 +884,10 @@
     var field = el.dataset && el.dataset.field
     if (!field) return
 
-    if (state.menuEditor && ['name', 'description', 'category', 'price', 'imageStyle', 'active'].indexOf(field) >= 0) {
+    if (
+      state.menuEditor &&
+      ['name', 'description', 'category', 'price', 'imageStyle', 'active'].indexOf(field) >= 0
+    ) {
       if (field === 'active') state.menuEditor.active = el.checked
       else if (field === 'price') state.menuEditor.price = Number(el.value)
       else state.menuEditor[field] = el.value

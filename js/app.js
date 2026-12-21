@@ -7,6 +7,37 @@
 
   var root = document.getElementById('root')
 
+  // ---------- OneSignal Push ----------
+  var WORKER_URL = 'https://osoi-notify.osoibar.workers.dev'
+
+  function syncOneSignalUser(user) {
+    window.OneSignalDeferred = window.OneSignalDeferred || []
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      var uid = user && (user.uid || user.id || user.email)
+      if (uid) {
+        await OneSignal.login(String(uid))
+      } else {
+        await OneSignal.logout()
+      }
+    })
+  }
+
+  async function notifyStaffNewOrder(orderId, itemSummary) {
+    try {
+      await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'new_order',
+          orderId: orderId,
+          itemSummary: itemSummary,
+        }),
+      })
+    } catch (err) {
+      console.error('Gagal hantar noti ke staf:', err)
+    }
+  }
+
   // ---------- Helper ----------
   function esc(value) {
     return String(value == null ? '' : value)
@@ -566,12 +597,26 @@
     state.submittingOrder = true
     renderPage()
     try {
+      var list = products()
+      var itemSummary = Object.keys(state.cart)
+        .map(function (id) {
+          var p = list.find(function (x) {
+            return x.id === id
+          })
+          return p ? state.cart[id] + 'x ' + p.name : ''
+        })
+        .filter(Boolean)
+        .join(', ')
+
       var result = await Osoi.placeOrder({
         items: Object.keys(state.cart).map(function (id) {
           return { product: id, quantity: state.cart[id] }
         }),
         orderType: state.orderType,
       })
+
+      notifyStaffNewOrder(String(result.id), itemSummary)
+
       state.cart = {}
       state.user = Osoi.currentUser()
       showNotice('Order #' + String(result.id) + ' received')
@@ -598,6 +643,7 @@
     btn.textContent = 'Please wait…'
     try {
       state.user = state.mode === 'signup' ? await Osoi.signup(payload) : await Osoi.login(payload)
+      syncOneSignalUser(state.user)
       showNotice(state.mode === 'signup' ? 'Welcome to Osoi Club' : 'Welcome back')
       renderAll()
     } catch (error) {
@@ -636,6 +682,7 @@
   async function logout() {
     await Osoi.logout()
     state.user = null
+    syncOneSignalUser(null)
     state.orders = null
     state.editing = false
     showNotice('Signed out')
@@ -764,4 +811,5 @@
     '<nav class="bottom-nav" aria-label="Primary navigation" id="nav"></nav>' +
     '<div id="toast"></div></div>'
   renderAll()
+  syncOneSignalUser(state.user)
 })()

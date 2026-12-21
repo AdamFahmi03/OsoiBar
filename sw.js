@@ -1,4 +1,4 @@
-const CACHE_NAME = "osoi-bar-v2";
+const CACHE_NAME = "osoi-bar-v3";
 const ASSETS = [
   "./",
   "./css/styles.css",
@@ -26,12 +26,17 @@ self.addEventListener("activate", (e) => {
 });
 
 self.addEventListener("fetch", (e) => {
-  // Jangan ganggu permintaan Firebase / Google APIs
+  const url = e.request.url;
+
+  // Jangan ganggu permintaan Firebase, OneSignal, Cloudflare Worker & non-GET
   if (
-    e.request.url.includes("firestore.googleapis.com") ||
-    e.request.url.includes("identitytoolkit.googleapis.com") ||
-    e.request.url.includes("securetoken.googleapis.com") ||
-    e.request.url.includes("gstatic.com")
+    e.request.method !== "GET" ||
+    url.includes("firestore.googleapis.com") ||
+    url.includes("identitytoolkit.googleapis.com") ||
+    url.includes("securetoken.googleapis.com") ||
+    url.includes("gstatic.com") ||
+    url.includes("onesignal.com") ||
+    url.includes("workers.dev")
   ) {
     return;
   }
